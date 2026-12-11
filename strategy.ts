@@ -153,14 +153,38 @@ export function createStrategy(p: Params = DEFAULTS): Strategy {
       const capital = BigInt(book.hello.capital.lamports);
       const exposureCap = (capital * BigInt(p.maxExposureBps)) / BPS;
 
-      // ---- exits first: a freed position slot can be reused on the same batch.
+      // ---- this batch's fills first, so an exit decided below measures from the price actually
+      // paid. An exit that was rejected or that failed frees the position to try again.
+      for (const f of batch.fills) {
+        if (f.side === 'sell') {
+          const state = open.get(f.mint);
+          if (state === undefined) continue;
+          if (f.status === 'filled' && !book.positions.has(f.mint)) open.delete(f.mint);
+          else if (f.status !== 'filled') state.exiting = false;
+          continue;
+        }
+        if (f.status !== 'filled') continue;
+        const tokens = BigInt(f.token_amount);
+        if (tokens <= 0n) continue;
+        const px = Number((BigInt(f.quote_lamports) * 1_000_000_000n) / tokens);
+        const state = open.get(f.mint);
+        if (state === undefined) open.set(f.mint, { entryPx: px, peakPx: px, entrySlot: f.slot, exitTries: 0, exiting: false });
+        else if (state.entryPx <= 0) {
+          state.entryPx = px;
+          state.peakPx = px;
+          state.entrySlot = f.slot;
+        }
+      }
+
+      // ---- exits: a freed position slot can be reused on the same batch.
       for (const [mint, pos] of book.positions) {
         const curve = book.curves.get(mint);
         const mark = book.marks.get(mint);
         let state = open.get(mint);
         if (state === undefined) {
-          // A position the bot did not record (a partially filled entry): adopt it at its cost basis.
-          const basis = pos.tokens > 0n ? Number(pos.cost) / Number(pos.tokens) : 0;
+          // A position the bot did not record: adopt it at its cost basis, on the same scale the
+          // marks use (lamports per token times 1e9), never a raw ratio.
+          const basis = pos.tokens > 0n ? Number((pos.cost * 1_000_000_000n) / pos.tokens) : 0;
           state = { entryPx: basis, peakPx: basis, entrySlot: batch.slot, exitTries: 0, exiting: false };
           open.set(mint, state);
         }
@@ -198,29 +222,6 @@ export function createStrategy(p: Params = DEFAULTS): Strategy {
           token_amount: pos.tokens.toString(),
           max_slippage_bps: slippage,
         });
-      }
-
-      // An exit that was rejected or that failed frees the position to try again next batch.
-      for (const f of batch.fills) {
-        if (f.side !== 'sell') continue;
-        const state = open.get(f.mint);
-        if (state === undefined) continue;
-        if (f.status === 'filled' && !book.positions.has(f.mint)) open.delete(f.mint);
-        else if (f.status !== 'filled') state.exiting = false;
-      }
-      // Record the fill price of a completed entry, so the exits measure from what was actually paid.
-      for (const f of batch.fills) {
-        if (f.side !== 'buy' || f.status !== 'filled') continue;
-        const tokens = BigInt(f.token_amount);
-        if (tokens <= 0n) continue;
-        const px = Number(BigInt(f.quote_lamports) * 1_000_000_000n / tokens);
-        const state = open.get(f.mint);
-        if (state === undefined) open.set(f.mint, { entryPx: px, peakPx: px, entrySlot: f.slot, exitTries: 0, exiting: false });
-        else if (state.entryPx <= 0) {
-          state.entryPx = px;
-          state.peakPx = px;
-          state.entrySlot = f.slot;
-        }
       }
 
       // ---- entries: only curves that printed a trade on this batch are reconsidered.
