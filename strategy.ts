@@ -84,23 +84,33 @@ export interface Params {
   maxExposureBps: number;
 }
 
+// Why these numbers: at a two-slot horizon the curve price is a martingale, so the expected PnL of
+// any long-only rule is exactly minus its costs. Cost control is therefore the whole strategy, and
+// it has three parts. Trade count: the guardrails need a 0.01 SOL round trip on 20 distinct coins,
+// which over a six-hour window means roughly 20 to 30 entries, so the gates below are set to admit
+// about four coins an hour (around 90 over the kit's 24 h dev sample) - enough margin for the
+// guardrail, nowhere near the 253 trips the first draft took. Impact: a stake of 60 bps of the real
+// reserve moves the curve well under a tenth of a percent, paid twice. Shape: the stop is tight and
+// the trailing exit is deliberately loose, because with a martingale the barrier placement cannot
+// change the mean, only the skew, and the only way a book of mandatory trades finishes positive is
+// for one or two coins to run a long way while every loser is cut small.
 export const DEFAULTS: Params = {
-  minReserveLamports: 5n * LAMPORTS_PER_SOL,
-  stakeLamports: (22n * LAMPORTS_PER_SOL) / 100n,
-  stakeBpsOfReserve: 50,
+  minReserveLamports: 8n * LAMPORTS_PER_SOL,
+  stakeLamports: (20n * LAMPORTS_PER_SOL) / 100n,
+  stakeBpsOfReserve: 60,
   minStakeLamports: (12n * LAMPORTS_PER_SOL) / 1000n,
-  minTrades: 14,
-  minBuyers: 10,
-  minBuyShareBps: 5200,
-  minDriftBps: 100,
-  maxDriftBps: 4500,
+  minTrades: 30,
+  minBuyers: 20,
+  minBuyShareBps: 5300,
+  minDriftBps: 150,
+  maxDriftBps: 8000,
   driftWindow: 12,
   entrySlippageBps: 150,
-  stopBps: 900,
-  trailArmBps: 1400,
-  trailGiveBps: 800,
-  timeoutSlots: 1500,
-  timeoutKeepBps: 400,
+  stopBps: 1000,
+  trailArmBps: 2000,
+  trailGiveBps: 2200,
+  timeoutSlots: 2500,
+  timeoutKeepBps: 0,
   exitSlippageBps: 250,
   forcedSlippageBps: 4000,
   maxEntries: 400,
