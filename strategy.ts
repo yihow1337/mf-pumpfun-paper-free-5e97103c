@@ -95,15 +95,15 @@ export interface Params {
 // change the mean, only the skew, and the only way a book of mandatory trades finishes positive is
 // for one or two coins to run a long way while every loser is cut small.
 export const DEFAULTS: Params = {
-  minReserveLamports: 15n * LAMPORTS_PER_SOL,
+  minReserveLamports: 7n * LAMPORTS_PER_SOL,
   stakeLamports: (22n * LAMPORTS_PER_SOL) / 1000n,
   stakeBpsOfReserve: 20,
   minStakeLamports: (12n * LAMPORTS_PER_SOL) / 1000n,
-  minTrades: 28,
-  minBuyers: 22,
-  minBuyShareBps: 5200,
-  minDriftBps: -300,
-  maxDriftBps: 2500,
+  minTrades: 16,
+  minBuyers: 12,
+  minBuyShareBps: 5000,
+  minDriftBps: -800,
+  maxDriftBps: 4000,
   driftWindow: 12,
   entrySlippageBps: 0,
   stopBps: 600,
