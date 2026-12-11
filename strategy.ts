@@ -95,24 +95,24 @@ export interface Params {
 // change the mean, only the skew, and the only way a book of mandatory trades finishes positive is
 // for one or two coins to run a long way while every loser is cut small.
 export const DEFAULTS: Params = {
-  minReserveLamports: 12n * LAMPORTS_PER_SOL,
-  stakeLamports: (30n * LAMPORTS_PER_SOL) / 100n,
-  stakeBpsOfReserve: 60,
+  minReserveLamports: 15n * LAMPORTS_PER_SOL,
+  stakeLamports: (16n * LAMPORTS_PER_SOL) / 100n,
+  stakeBpsOfReserve: 50,
   minStakeLamports: (12n * LAMPORTS_PER_SOL) / 1000n,
   minTrades: 40,
-  minBuyers: 28,
+  minBuyers: 34,
   minBuyShareBps: 5200,
   minDriftBps: -300,
   maxDriftBps: 2500,
   driftWindow: 12,
-  entrySlippageBps: 120,
+  entrySlippageBps: 0,
   stopBps: 600,
   trailArmBps: 1200,
   trailGiveBps: 1000,
   timeoutSlots: 600,
   timeoutKeepBps: 0,
-  exitSlippageBps: 250,
-  forcedSlippageBps: 4000,
+  exitSlippageBps: 200,
+  forcedSlippageBps: 350,
   maxEntries: 400,
   maxExposureBps: 1500,
 };
@@ -209,8 +209,12 @@ export function createStrategy(p: Params = DEFAULTS): Strategy {
         else if (held >= p.timeoutSlots && gainBps < p.timeoutKeepBps) why = 'time';
         if (why === '') continue;
 
-        // A stop or a timeout must actually leave; a trailing exit can afford a tight band and a retry.
-        const slippage = why === 'trail' && state.exitTries === 0 ? p.exitSlippageBps : p.forcedSlippageBps;
+        // Exits go out with a tight band and are retried, because a rejection is free while a fill
+        // is not: the order resolves two slots after the decision, and on these curves that window
+        // carries a fat down-tail. Selling into it was the single largest cost in the first drafts.
+        // The band widens with each refusal so a position can never get stuck for good.
+        let slippage = (why === 'trail' ? p.exitSlippageBps : p.forcedSlippageBps) * (1 + state.exitTries);
+        if (slippage > 9_000) slippage = 9_000;
         if (book.cash < book.txFee) continue;
         if (orders.length >= caps.max_orders_per_batch) break;
         state.exitTries += 1;
