@@ -96,11 +96,11 @@ export interface Params {
 // for one or two coins to run a long way while every loser is cut small.
 export const DEFAULTS: Params = {
   minReserveLamports: 15n * LAMPORTS_PER_SOL,
-  stakeLamports: (16n * LAMPORTS_PER_SOL) / 100n,
-  stakeBpsOfReserve: 50,
+  stakeLamports: (22n * LAMPORTS_PER_SOL) / 1000n,
+  stakeBpsOfReserve: 20,
   minStakeLamports: (12n * LAMPORTS_PER_SOL) / 1000n,
-  minTrades: 40,
-  minBuyers: 34,
+  minTrades: 28,
+  minBuyers: 22,
   minBuyShareBps: 5200,
   minDriftBps: -300,
   maxDriftBps: 2500,
@@ -114,7 +114,7 @@ export const DEFAULTS: Params = {
   exitSlippageBps: 200,
   forcedSlippageBps: 350,
   maxEntries: 400,
-  maxExposureBps: 1500,
+  maxExposureBps: 200,
 };
 
 interface Open {
