@@ -96,9 +96,9 @@ export interface Params {
 // for one or two coins to run a long way while every loser is cut small.
 export const DEFAULTS: Params = {
   minReserveLamports: 7n * LAMPORTS_PER_SOL,
-  stakeLamports: (22n * LAMPORTS_PER_SOL) / 1000n,
+  stakeLamports: (13n * LAMPORTS_PER_SOL) / 1000n,
   stakeBpsOfReserve: 20,
-  minStakeLamports: (12n * LAMPORTS_PER_SOL) / 1000n,
+  minStakeLamports: (11n * LAMPORTS_PER_SOL) / 1000n,
   minTrades: 16,
   minBuyers: 12,
   minBuyShareBps: 5000,
